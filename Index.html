@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Practical and Impractical Uses of Matrices | Julius Castillejo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container { height: 350px; }
+        }
+        .canvas-3d-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: #0f172a;
+            border-radius: 0.75rem;
+            overflow: hidden;
+        }
+        .pixel-grid {
+            display: grid;
+            gap: 1px;
+            background-color: #cbd5e1;
+            border: 1px solid #94a3b8;
+        }
+        .pixel-cell {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.6rem;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .pixel-cell:hover {
+            transform: scale(1.05);
+        }
+        .matrix-bracket {
+            position: relative;
+        }
+        .matrix-bracket::before, .matrix-bracket::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 10px;
+            border: 2px solid #334155;
+        }
+        .matrix-bracket::before { left: -5px; border-right: none; }
+        .matrix-bracket::after { right: -5px; border-left: none; }
+        
+        .matrix-overflow::-webkit-scrollbar {
+            height: 8px;
+        }
+        .matrix-overflow::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .matrix-overflow::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex flex-col md:flex-row overflow-hidden">
+
+    <!-- Mobile Header -->
+    <header class="md:hidden bg-white border-b border-slate-200 p-4 flex justify-between items-center z-20">
+        <h1 class="text-lg font-bold text-slate-900">Linear Algebra 2</h1>
+        <button id="menu-btn" class="text-slate-600 focus:outline-none">
+            <span class="text-2xl">&#9776;</span>
+        </button>
+    </header>
+
+    <!-- Sidebar Navigation -->
+    <nav id="sidebar" class="bg-white border-r border-slate-200 w-full md:w-64 flex-shrink-0 absolute md:relative transform -translate-x-full md:translate-x-0 transition-transform duration-300 h-full z-10 flex flex-col">
+        <div class="p-6 hidden md:block">
+            <h1 class="text-xl font-bold tracking-tight text-slate-900">The Impractical and Practical Uses<br>of Matrices</h1>
+            <p class="text-xs text-slate-500 mt-2">By Julius Henrich E. Castillejo</p>
+        </div>
+        <div class="flex-1 overflow-y-auto py-4">
+            <ul class="space-y-1 px-3">
+                <li>
+                    <button onclick="navigate('intro')" class="nav-item w-full text-left px-4 py-3 rounded-lg text-sm font-medium transition-colors bg-slate-100 text-indigo-700" data-target="intro">
+                        Introduction
+                    </button>
+                </li>
+                <li>
+                    <button onclick="navigate('markov')" class="nav-item w-full text-left px-4 py-3 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors" data-target="markov">
+                        Markov Chains
+                    </button>
+                </li>
+                <li>
+                    <button onclick="navigate('images')" class="nav-item w-full text-left px-4 py-3 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors" data-target="images">
+                        Image Processing
+                    </button>
+                </li>
+                <li>
+                    <button onclick="navigate('graphs')" class="nav-item w-full text-left px-4 py-3 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors" data-target="graphs">
+                        Social Networks
+                    </button>
+                </li>
+            </ul>
+        </div>
+        <div class="p-4 border-t border-slate-100">
+            <p class="text-xs text-center text-slate-400">&copy; 2025 Julius Castillejo</p>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto relative scroll-smooth" id="main-content">
+        
+        <!-- SECTION 1: INTRO -->
+        <section id="intro" class="min-h-full p-6 md:p-10 max-w-5xl mx-auto space-y-8">
+            <div class="space-y-4">
+                <span class="inline-block px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-xs font-semibold uppercase tracking-wide">Overview</span>
+                <h2 class="text-3xl md:text-5xl font-bold text-slate-900 leading-tight">Practical and Impractical Uses of Matrices</h2>
+                <p class="text-lg text-slate-600 max-w-3xl leading-relaxed">
+                    For many students like me, matrices are first introduced as nothing more than grids of numbers that we manipulate through various elementary operations. At first, it may feel like these calculations only exist for solving exam questions. However, once we explore how matrices work in real-life production systems, they become far more meaningful. Matrices are used to model transformations, analyze data, simulate systems, and process digital information.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
+                    <div class="w-10 h-10 bg-rose-100 rounded-lg flex items-center justify-center text-rose-600 font-bold mb-4 text-xl">M</div>
+                    <h3 class="text-lg font-bold text-slate-900 mb-2">Markov Chains</h3>
+                    <p class="text-sm text-slate-500">Model dynamic systems using Markov matrices. Predict future states and find equilibrium in systems like population dynamics.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
+                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center text-blue-600 font-bold mb-4 text-xl">I</div>
+                    <h3 class="text-lg font-bold text-slate-900 mb-2">Image Processing</h3>
+                    <p class="text-sm text-slate-500">Apply convolution kernels to transform images. Used in edge detection and was key in solving the Reginald Denny case.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
+                    <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center text-purple-600 font-bold mb-4 text-xl">N</div>
+                    <h3 class="text-lg font-bold text-slate-900 mb-2">Network Analysis</h3>
+                    <p class="text-sm text-slate-500">Represent social networks using adjacency matrices. Discover mutual friends and hidden patterns in connected data.</p>
+                </div>
+            </div>
+            
+            <div class="bg-slate-900 text-white p-8 rounded-2xl mt-8">
+                <h3 class="text-xl font-bold mb-4">Based on "The Applications of Matrices"</h3>
+                <p class="text-slate-300 mb-6">This interactive page demonstrates several practical applications of matrices based on the video "What I wish my teachers told me way earlier." You can use the navigation menu to explore each application.</p>
+                <button onclick="navigate('markov')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-6 rounded-lg transition-colors">
+                    Start Exploring &rarr;
+                </button>
+            </div>
+        </section>
+
+        <!-- SECTION 2: MARKOV CHAINS -->
+        <section id="markov" class="hidden min-h-full p-6 md:p-10 max-w-5xl mx-auto space-y-8">
+            <div class="border-b border-slate-200 pb-6">
+                <h2 class="text-3xl font-bold text-slate-900">Markov Matrices: Modeling a Zombie Outbreak</h2>
+                <p class="text-slate-600 mt-2 max-w-3xl">
+                    This example demonstrates how <strong>Markov matrices</strong> can model dynamic systems. By assigning fixed probabilities (a 20% infection rate and a 10% cure rate), we can predict future human and zombie populations. Repeated multiplication by the Markov matrix leads to an <strong>equilibrium</strong> state because the system aligns with the eigenvector associated with eigenvalue 1.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Controls -->
+                <div class="lg:col-span-1 space-y-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                        <h3 class="font-bold text-slate-800 mb-4">Transition Probabilities (Per Hour)</h3>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="flex justify-between text-sm font-medium text-slate-700">
+                                    <span>Infection Rate (Human to Zombie)</span>
+                                    <span id="inf-val" class="text-rose-600 font-bold">20%</span>
+                                </label>
+                                <input type="range" id="infectionRate" min="0" max="100" value="20" class="w-full mt-2 accent-rose-600" oninput="updateMarkov()">
+                                <p class="text-xs text-slate-400">Chance a human gets infected each hour</p>
+                            </div>
+
+                            <div class="pt-4 border-t border-slate-100">
+                                <label class="flex justify-between text-sm font-medium text-slate-700">
+                                    <span>Cure Rate (Zombie to Human)</span>
+                                    <span id="cure-val" class="text-teal-600 font-bold">10%</span>
+                                </label>
+                                <input type="range" id="cureRate" min="0" max="100" value="10" class="w-full mt-2 accent-teal-600" oninput="updateMarkov()">
+                                <p class="text-xs text-slate-400">Chance a zombie gets cured each hour</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-indigo-50 p-4 rounded-lg border border-indigo-100">
+                        <h4 class="font-bold text-indigo-900 text-sm">Long-term Equilibrium</h4>
+                        <p class="text-indigo-700 text-xs mt-1">
+                            Eventually, the system settles at a point where the input equals the output. This happens because of the eigenvector with eigenvalue 1.
+                        </p>
+                        <div class="mt-3 flex justify-between items-end">
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-slate-700" id="final-human">0</div>
+                                <div class="text-xs text-slate-500 uppercase">Humans</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-rose-600" id="final-zombie">0</div>
+                                <div class="text-xs text-slate-500 uppercase">Zombies</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visualizer -->
+                <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex flex-col">
+                    <h3 class="font-bold text-slate-800 mb-4">Population Projection (20 Hours)</h3>
+                    <div class="chart-container">
+                        <canvas id="markovChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: IMAGE FORENSICS -->
+        <section id="images" class="hidden min-h-full p-6 md:p-10 max-w-5xl mx-auto space-y-8">
+            <div class="border-b border-slate-200 pb-6">
+                <h2 class="text-3xl font-bold text-slate-900">Image Processing Through Convolution</h2>
+                <p class="text-slate-600 mt-2 max-w-3xl">
+                    Images are represented as matrices of pixel brightness values. When you apply a smaller matrix called a <strong>kernel</strong> through convolution, you can create effects like blurring, sharpening, and edge detection. The video mentions the Reginald Denny case, where edge detection revealed a tattoo in low-resolution footage. This shows how matrix operations actually contribute to real investigations.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Input Grid -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-slate-800">Source Image Matrix</h3>
+                        <span class="text-xs bg-slate-100 px-2 py-1 rounded">Grayscale 0-255</span>
+                    </div>
+                    <div id="inputGrid" class="pixel-grid grid-cols-8 gap-0 border-2 border-slate-800 w-full max-w-[320px] mx-auto shadow-lg"></div>
+                    <p class="text-center text-xs text-slate-400 mt-3">Click pixels to draw. A simplified image with a vertical edge.</p>
+                </div>
+
+                <!-- Processing & Output -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex flex-col">
+                    <h3 class="font-bold text-slate-800 mb-4">Apply Convolution Kernel</h3>
+                    
+                    <div class="flex gap-2 mb-6 justify-center">
+                        <button onclick="applyKernel('blur')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-sm font-medium transition-colors ring-1 ring-slate-300">Box Blur Kernel</button>
+                        <button onclick="applyKernel('edge')" class="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-sm font-medium transition-colors ring-1 ring-rose-200">Edge Detection</button>
+                    </div>
+
+                    <div class="flex-1 flex flex-col items-center justify-center">
+                        <h4 class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">Processed Output</h4>
+                        <div id="outputGrid" class="pixel-grid grid-cols-8 gap-0 border-2 border-dashed border-slate-300 w-full max-w-[320px] mx-auto opacity-50"></div>
+                        <div id="kernel-explainer" class="mt-4 text-sm text-center bg-slate-50 p-3 rounded text-slate-600">
+                            Select a kernel to see the matrix convolution result
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: GRAPH THEORY -->
+        <section id="graphs" class="hidden min-h-full p-6 md:p-10 max-w-5xl mx-auto space-y-8">
+            <div class="border-b border-slate-200 pb-6">
+                <h2 class="text-3xl font-bold text-slate-900">Network Theory and Adjacency Matrices</h2>
+                <p class="text-slate-600 mt-2 max-w-3xl">
+                    You can represent social networks using <strong>adjacency matrices</strong>, where a "1" means two people are connected. When you square the matrix, it reveals mutual friends between people. Cubing it shows triangular groups. This basically transforms social interaction into analyzable mathematical structures that get used in data science, sociology, and cybersecurity.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Visual Graph Representation -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                    <h3 class="font-bold text-slate-800 mb-4">The Network (Graph)</h3>
+                    <div class="chart-container">
+                        <canvas id="networkChart"></canvas>
+                    </div>
+                    <p class="text-center text-xs text-slate-400 mt-2">
+                        6 People. Nodes represent individuals. Lines represent connections.
+                    </p>
+                </div>
+
+                <!-- Adjacency Matrix -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 overflow-hidden flex flex-col">
+                    <div class="flex justify-between items-end mb-4">
+                        <h3 class="font-bold text-slate-800">Adjacency Matrix (A)</h3>
+                        <div class="text-xs text-indigo-600 font-medium">Hover cells to analyze</div>
+                    </div>
+                    
+                    <div class="overflow-x-auto matrix-overflow pb-2">
+                        <table class="w-full text-center text-sm border-collapse">
+                            <thead>
+                                <tr>
+                                    <th class="p-2 text-slate-400 italic">ID</th>
+                                    <th class="p-2 bg-slate-50">1</th>
+                                    <th class="p-2 bg-slate-50">2</th>
+                                    <th class="p-2 bg-slate-50">3</th>
+                                    <th class="p-2 bg-slate-50">4</th>
+                                    <th class="p-2 bg-slate-50">5</th>
+                                    <th class="p-2 bg-slate-50">6</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adjacencyTable" class="text-slate-600">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-6 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                        <h4 class="font-bold text-slate-800 text-sm mb-2">Matrix Powers Insight</h4>
+                        <p class="text-xs text-slate-600 mb-2">
+                            When you calculate <strong>A²</strong> (the matrix squared), it shows you mutual friends
+                        </p>
+                        <div id="path-insight" class="text-sm font-mono text-indigo-700 bg-indigo-50 p-2 rounded border border-indigo-100">
+                            Hover over the matrix to analyze connections
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- NAVIGATION STATE ---
+        function navigate(targetId) {
+            document.querySelectorAll('section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(targetId).classList.remove('hidden');
+            
+            document.querySelectorAll('.nav-item').forEach(el => {
+                if(el.dataset.target === targetId) {
+                    el.classList.remove('text-slate-600', 'hover:bg-slate-50');
+                    el.classList.add('bg-slate-100', 'text-indigo-700');
+                } else {
+                    el.classList.add('text-slate-600', 'hover:bg-slate-50');
+                    el.classList.remove('bg-slate-100', 'text-indigo-700');
+                }
+            });
+
+            const sidebar = document.getElementById('sidebar');
+            if (window.innerWidth < 768) {
+                sidebar.classList.add('-translate-x-full');
+            }
+
+            window.dispatchEvent(new Event('resize'));
+        }
+
+        document.getElementById('menu-btn').addEventListener('click', () => {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('-translate-x-full');
+        });
+
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#64748b';
+
+        // --- MARKOV CHAIN LOGIC ---
+        let markovChart;
+        
+        function initMarkovChart() {
+            const ctx = document.getElementById('markovChart').getContext('2d');
+            markovChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array.from({length: 21}, (_, i) => i),
+                    datasets: [
+                        {
+                            label: 'Humans',
+                            data: [],
+                            borderColor: '#334155',
+                            backgroundColor: 'rgba(51, 65, 85, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Zombies',
+                            data: [],
+                            borderColor: '#e11d48',
+                            backgroundColor: 'rgba(225, 29, 72, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 300 }
+                    },
+                    plugins: {
+                        tooltip: { mode: 'index', intersect: false }
+                    }
+                }
+            });
+            updateMarkov();
+        }
+
+        function updateMarkov() {
+            const infRate = document.getElementById('infectionRate').value / 100;
+            const cureRate = document.getElementById('cureRate').value / 100;
+
+            document.getElementById('inf-val').innerText = (infRate * 100).toFixed(0) + '%';
+            document.getElementById('cure-val').innerText = (cureRate * 100).toFixed(0) + '%';
+
+            let humans = 150;
+            let zombies = 150;
+            const total = 300;
+
+            const humanData = [humans];
+            const zombieData = [zombies];
+
+            for(let i=0; i<20; i++) {
+                let nextHumans = (humans * (1 - infRate)) + (zombies * cureRate);
+                let nextZombies = (humans * infRate) + (zombies * (1 - cureRate));
+                
+                humans = nextHumans;
+                zombies = nextZombies;
+
+                humanData.push(humans);
+                zombieData.push(zombies);
+            }
+
+            markovChart.data.datasets[0].data = humanData;
+            markovChart.data.datasets[1].data = zombieData;
+            markovChart.update();
+
+            const steadyH = total * (cureRate / (infRate + cureRate));
+            const steadyZ = total - steadyH;
+
+            document.getElementById('final-human').innerText = steadyH.toFixed(0);
+            document.getElementById('final-zombie').innerText = steadyZ.toFixed(0);
+        }
+
+        // --- IMAGE FORENSICS LOGIC ---
+        const sourceImage = [
+            0, 0, 0, 0, 255, 255, 255, 255,
+            0, 0, 0, 0, 255, 255, 255, 255,
+            0, 0, 0, 0, 255, 255, 255, 255,
+            0, 0, 0, 50, 200, 255, 255, 255,
+            0, 0, 0, 100, 150, 255, 255, 255,
+            0, 0, 0, 0, 255, 255, 255, 255,
+            0, 0, 0, 0, 255, 255, 255, 255,
+            0, 0, 0, 0, 255, 255, 255, 255
+        ];
+
+        function renderGrid(containerId, data) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            data.forEach((val, idx) => {
+                const cell = document.createElement('div');
+                cell.className = 'pixel-cell';
+                const displayVal = Math.max(0, Math.min(255, Math.floor(val)));
+                cell.style.backgroundColor = `rgb(${displayVal}, ${displayVal}, ${displayVal})`;
+                cell.style.color = displayVal > 128 ? 'black' : 'white';
+                cell.style.textShadow = 'none';
+                cell.innerText = displayVal;
+                if(containerId === 'inputGrid') {
+                    cell.onclick = () => togglePixel(idx);
+                }
+                container.appendChild(cell);
+            });
+        }
+
+        function togglePixel(idx) {
+            sourceImage[idx] = sourceImage[idx] > 127 ? 0 : 255;
+            renderGrid('inputGrid', sourceImage);
+        }
+
+        function applyKernel(type) {
+            const width = 8;
+            const height = 8;
+            let kernel;
+            let explainer = "";
+
+            if (type === 'blur') {
+                kernel = [
+                    [1/9, 1/9, 1/9],
+                    [1/9, 1/9, 1/9],
+                    [1/9, 1/9, 1/9]
+                ];
+                explainer = "<strong>Box Blur:</strong> Each pixel becomes the average of its neighbors, which smooths out sharp edges.";
+            } else if (type === 'edge') {
+                kernel = [
+                    [-1, -1, -1],
+                    [-1,  8, -1],
+                    [-1, -1, -1]
+                ];
+                explainer = "<strong>Edge Detection (Laplacian):</strong> This kernel sums to 0, so it highlights areas where there are rapid changes (edges) while turning uniform areas black.";
+            }
+
+            const outputData = new Array(64).fill(0);
+
+            for(let y=1; y<height-1; y++) {
+                for(let x=1; x<width-1; x++) {
+                    let sum = 0;
+                    for(let ky=-1; ky<=1; ky++) {
+                        for(let kx=-1; kx<=1; kx++) {
+                            const pixelVal = sourceImage[(y+ky)*width + (x+kx)];
+                            const kernelVal = kernel[ky+1][kx+1];
+                            sum += pixelVal * kernelVal;
+                        }
+                    }
+                    outputData[y*width + x] = sum;
+                }
+            }
+
+            document.getElementById('outputGrid').style.opacity = '1';
+            document.getElementById('outputGrid').classList.remove('border-dashed');
+            document.getElementById('outputGrid').classList.add('border-solid', 'border-slate-800');
+            renderGrid('outputGrid', outputData);
+            document.getElementById('kernel-explainer').innerHTML = explainer;
+        }
+
+        // --- GRAPH THEORY LOGIC ---
+        const adjMatrix = [
+            [0, 1, 0, 1, 1, 1],
+            [1, 0, 1, 0, 0, 0],
+            [0, 1, 0, 0, 0, 1],
+            [1, 0, 0, 0, 1, 0],
+            [1, 0, 0, 1, 0, 0],
+            [1, 0, 1, 0, 0, 0]
+        ];
+        
+        let networkChart;
+
+        function initNetworkChart() {
+            const nodes = [
+                {x: 0, y: 1},
+                {x: 0.95, y: 0.3},
+                {x: 0.58, y: -0.8},
+                {x: -0.58, y: -0.8},
+                {x: -0.95, y: 0.3},
+                {x: 0, y: -0.2}
+            ];
+
+            const ctx = document.getElementById('networkChart').getContext('2d');
+            
+            const edges = [];
+            for(let i=0; i<6; i++) {
+                for(let j=i; j<6; j++) {
+                    if(adjMatrix[i][j] === 1) {
+                        edges.push({
+                            type: 'line',
+                            data: [{x: nodes[i].x, y: nodes[i].y}, {x: nodes[j].x, y: nodes[j].y}],
+                            borderColor: '#cbd5e1',
+                            borderWidth: 1,
+                            pointRadius: 0
+                        });
+                    }
+                }
+            }
+
+            const nodeData = nodes.map((n, i) => ({x: n.x, y: n.y, id: i+1}));
+
+            networkChart = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        {
+                            label: 'People',
+                            data: nodeData,
+                            backgroundColor: '#4f46e5',
+                            pointRadius: 15,
+                            pointHoverRadius: 17
+                        },
+                        ...edges
+                    ]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { display: false, min: -1.2, max: 1.2 },
+                        y: { display: false, min: -1.2, max: 1.2 }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => 'Person ' + (ctx.raw.id || '')
+                            }
+                        }
+                    }
+                }
+            });
+
+            renderAdjacencyTable();
+        }
+
+        function renderAdjacencyTable() {
+            const tbody = document.getElementById('adjacencyTable');
+            let html = '';
+            for(let i=0; i<6; i++) {
+                html += `<tr><td class="font-bold bg-slate-50 border p-1">${i+1}</td>`;
+                for(let j=0; j<6; j++) {
+                    const val = adjMatrix[i][j];
+                    const bgClass = val === 1 ? 'bg-indigo-50 text-indigo-700 font-bold' : '';
+                    html += `<td class="border p-1 cursor-pointer hover:bg-yellow-50 ${bgClass}" onmouseover="analyzeConnection(${i}, ${j})">${val}</td>`;
+                }
+                html += `</tr>`;
+            }
+            tbody.innerHTML = html;
+        }
+
+        function analyzeConnection(i, j) {
+            const el = document.getElementById('path-insight');
+            const p1 = i+1;
+            const p2 = j+1;
+            
+            let mutuals = [];
+            for(let k=0; k<6; k++) {
+                if(adjMatrix[i][k] === 1 && adjMatrix[j][k] === 1) {
+                    mutuals.push(k+1);
+                }
+            }
+
+            if (p1 === p2) {
+                const friends = adjMatrix[i].reduce((a,b) => a+b, 0);
+                el.innerHTML = `<strong>Person ${p1}</strong> has <strong>${friends}</strong> friends.<br>Diagonal of A² = Degree of node.`;
+            } else if (adjMatrix[i][j] === 1) {
+                el.innerHTML = `<strong>Person ${p1}</strong> & <strong>Person ${p2}</strong> are connected (Path length 1).<br>They share <strong>${mutuals.length}</strong> mutual friends (${mutuals.join(', ')}).`;
+            } else {
+                el.innerHTML = `<strong>Person ${p1}</strong> & <strong>Person ${p2}</strong> are NOT connected.<br>But they share <strong>${mutuals.length}</strong> mutual friends (${mutuals.join(', ')}).`;
+            }
+        }
+
+        // --- INIT ---
+        window.onload = function() {
+            renderGrid('inputGrid', sourceImage);
+            initMarkovChart();
+            initNetworkChart();
+        };
+
+    </script>
+</body>
+</html>
